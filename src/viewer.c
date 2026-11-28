@@ -397,7 +397,7 @@ void zoom_viewer(zoom_mode zm) {
         v->zoom /= ZOOM_FACTOR;
         break;
     case eq:
-        eq_zoom_factor = ((float)GetScreenHeight() / v->page_w[page_num]);
+        eq_zoom_factor = ((float)GetScreenWidth() / v->page_w[page_num]);
         v->zoom *= eq_zoom_factor;
         break;
     }
