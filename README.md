@@ -1,6 +1,6 @@
 # raylib-pdfviewer
 
-This is a toy program and highly inspired by [sioyek](https://github.com/ahrm/sioyek), now its features is a only a subset of what features sioyek has. I build this simply because build something with raylib is quite fun and sioyek is a pain in the ass to build on my system(fedora).
+This is a toy program and highly inspired by [sioyek](https://github.com/ahrm/sioyek), now its features is a only a subset of what features sioyek has. I build this simply because building something with raylib is quite fun and sioyek is a pain in the ass to build on my system(fedora).
 
 This project only depends on raylib and mupdf currently.
 
@@ -22,4 +22,6 @@ Since this is my first project, I don't really know how to build a config system
 | CTRL+p      | go to the previous table of content entry       |
 | CTRL+m      | goto the page matched with the toc entry (TODO) |
 | q           | quit the pdf viewer                             |
+
+
 Currently, valid mark contains only \[a-b0-9\], 36 characters in total.
