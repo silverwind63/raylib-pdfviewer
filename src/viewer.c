@@ -4,6 +4,7 @@
 #include <mupdf/fitz/context.h>
 #include <mupdf/fitz/outline.h>
 #include <raylib.h>
+#include <stddef.h>
 #include <stdint.h>
 
 #define INPUT_LENGTH 256
@@ -33,7 +34,7 @@ typedef enum { zi, zo, eq } zoom_mode;
 typedef enum { NORMAL_MODE, COMMAND_MODE, LISTVIEW_MODE, QUIT } viewerMode;
 
 typedef struct {
-    int level, page;
+    uint32_t level, page;
     char *title;
 } toc_entry;
 
@@ -44,10 +45,10 @@ typedef struct {
 } toc_entries;
 
 typedef struct {
+    unsigned long int used;
     int page_num;
-    Texture2D tex;
     float zoom;
-    long long unsigned used;
+    Texture2D tex;
 } page;
 
 typedef struct {
@@ -58,28 +59,28 @@ typedef struct {
 typedef struct {
     fz_context *ctx;
     fz_document *doc;
-    uint32_t page_count;
     toc_entries toc;
-    int selected_toc_entry;
-    int toc_start, toc_finish;
+    uint32_t page_count;
+    uint32_t selected_toc_entry;
+    uint32_t toc_start, toc_finish;
 
     float *accum_page_h, *page_w, *page_h;
     page pg_cache[PAGE_CACHE_SIZE];
     long long unsigned tick;
-    float dt, scroll, h_scroll, prev_scroll, zoom;
     Shader custom_color;
+    float dt, scroll, h_scroll, prev_scroll, zoom;
+
+    Rectangle input_area, info_area, listview_area;
+    char input[INPUT_LENGTH];
+    char info_message[INFO_LENGTH];
+    char pending[PENDING_SIZE];
+    int input_len;
+    int pending_len;
+    int count;
 
     viewerMode mode;
-    char input[INPUT_LENGTH];
-    Rectangle input_area, info_area, listview_area;
-    int input_len;
-    char info_message[INFO_LENGTH];
-    int pending_len;
-    char pending[PENDING_SIZE];
 
     mark mark[36];
-
-    int count;
 } viewer;
 
 static viewer *v = NULL;
@@ -137,7 +138,7 @@ void init_document(char *input) {
 void close_document() {
     fz_drop_document(v->ctx, v->doc);
     fz_drop_context(v->ctx);
-    for (int i = 0; i < v->toc.count; i++) {
+    for (size_t i = 0; i < v->toc.count; i++) {
         free(v->toc.items[i].title);
     }
     da_free(v->toc);
@@ -181,7 +182,7 @@ void init_renderer() {
     v->accum_page_h = (float *)malloc(sizeof(float) * v->page_count);
 
     float accum = 0;
-    for (int i = 0; i < v->page_count; i++) {
+    for (uint32_t i = 0; i < v->page_count; i++) {
         fz_page *page = fz_load_page(v->ctx, v->doc, i);
         fz_rect rec = fz_bound_page(v->ctx, page);
         fz_drop_page(v->ctx, page);
@@ -239,16 +240,16 @@ void close_renderer() {
 
     UnloadShader(v->custom_color);
 }
-int get_page_num() {
-    int ret = 0;
+uint32_t get_page_num() {
+    uint32_t ret = 0;
     for (; ret < v->page_count && v->accum_page_h[ret] <= v->scroll; ret++)
         ;
     return ret;
 }
 
-int get_curr_toc_index() {
-    int page_num = get_page_num();
-    for (int i = 0; i < v->toc.count; i++) {
+uint32_t get_curr_toc_index() {
+    uint32_t page_num = get_page_num();
+    for (uint32_t i = 0; i < v->toc.count; i++) {
         if (v->toc.items[i].page > page_num) {
             return i - 1;
         }
@@ -300,11 +301,11 @@ int get_page_texture_id(int page_num) {
 }
 
 void render_page() {
-    int page_num = get_page_num();
+    uint32_t page_num = get_page_num();
     int page_id;
 
     BeginShaderMode(v->custom_color);
-    for (int i = page_num;
+    for (uint32_t i = page_num;
          i < v->page_count && (v->accum_page_h[i] - v->page_h[i]) <
                                   v->scroll + GetScreenHeight() - INFO_BAR_H;
          i++) {
@@ -334,7 +335,7 @@ void draw_toc() {
         v->toc_start--;
         v->toc_finish--;
     }
-    for (int i = 0; i < v->toc.count; i++) {
+    for (uint32_t i = 0; i < v->toc.count; i++) {
         Rectangle entry_area = {0,
                                 TOC_ENTRY_H * (i - v->toc_start) + INPUT_BAR_H,
                                 GetScreenWidth(), TOC_ENTRY_H};
@@ -358,7 +359,7 @@ void draw_toc() {
 }
 
 void scroll_page(bool down, bool vert) {
-    int page_num;
+    uint32_t page_num;
     float steps = 0;
     if (down) {
         steps = STEPS;
@@ -383,7 +384,7 @@ void scroll_page(bool down, bool vert) {
 }
 
 void zoom_viewer(zoom_mode zm) {
-    int page_num = get_page_num();
+    uint32_t page_num = get_page_num();
     float eq_zoom_factor;
     float frac =
         (v->scroll - (v->accum_page_h[page_num] - v->page_h[page_num])) /
@@ -401,7 +402,7 @@ void zoom_viewer(zoom_mode zm) {
         break;
     }
     float accum = 0;
-    for (int i = 0; i < v->page_count; i++) {
+    for (uint32_t i = 0; i < v->page_count; i++) {
         if (zm == eq) {
             accum += v->page_h[i] * eq_zoom_factor;
             v->accum_page_h[i] = accum;
@@ -423,7 +424,7 @@ void zoom_viewer(zoom_mode zm) {
                 frac * v->page_h[page_num];
 }
 
-void goto_page(int page_num) {
+void goto_page(uint32_t page_num) {
     if (page_num < v->page_count) {
         v->scroll = CLAMP(v->accum_page_h[page_num] - v->page_h[page_num], 0,
                           v->accum_page_h[v->page_count - 1] -
@@ -457,7 +458,7 @@ void goto_mark(char c) {
 
 bool isprefix(char *pending) {
     const char *cmds[] = {"gg", "gm", "m"};
-    for (int i = 0; i < sizeof(cmds) / sizeof(*cmds); i++) {
+    for (uint32_t i = 0; i < sizeof(cmds) / sizeof(*cmds); i++) {
         if (strncmp(cmds[i], pending, strlen(pending)) == 0) {
             return true;
         }
@@ -469,8 +470,8 @@ void handle_key_input() {
     if (v->mode == NORMAL_MODE) {
         int c;
         while ((c = GetCharPressed())) {
-            if (v->pending_len == 0 && c >= '1' && c <= '9' ||
-                v->count && c == '0' && v->pending_len == 0) {
+            if ((v->pending_len == 0 && c >= '1' && c <= '9') ||
+                (v->count && c == '0' && v->pending_len == 0)) {
                 v->count = v->count * 10 + c - '0';
                 continue;
             } else if (v->pending_len < PENDING_SIZE - 1) {
