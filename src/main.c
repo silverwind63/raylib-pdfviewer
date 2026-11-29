@@ -14,7 +14,7 @@ int main(int argc, char **argv) {
     }
 
     SetConfigFlags(FLAG_WINDOW_RESIZABLE);
-    InitWindow(1000, 1300, TextFormat("pdfviewer: %s", argv[1]));
+    InitWindow(1000, 1300, TextFormat("%s", fz_basename(argv[1])));
     EnableEventWaiting();
     SetTargetFPS(60);
     viewer_init(argv[1]);
