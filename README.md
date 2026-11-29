@@ -25,3 +25,10 @@ Since this is my first project, I don't really know how to build a config system
 
 
 Currently, valid mark contains only \[a-b0-9\], 36 characters in total.
+
+TODO:
+1. If no table of content, the program will crash
+2. Implement the matching with fuzzy_match in toc
+3. Use better configuration
+4. Enable mouse to scroll
+5. Enable search pattern in document

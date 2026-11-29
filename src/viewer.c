@@ -131,7 +131,9 @@ void init_document(char *input) {
     }
 
     fz_outline *outline = fz_load_outline(v->ctx, v->doc);
-    get_toc(outline, 0);
+    if (outline != NULL) {
+        get_toc(outline, 0);
+    }
     fz_drop_outline(v->ctx, outline);
 }
 
@@ -319,12 +321,19 @@ void render_page() {
 
     v->info_area = (Rectangle){0, GetScreenHeight() - INFO_BAR_H,
                                GetScreenWidth(), INFO_BAR_H};
-    v->selected_toc_entry = get_curr_toc_index();
-    DrawRectangleRec(v->info_area, COLOR_INFO_BAR);
-    DrawText(TextFormat("[ %d / %d ] [ %s ]", page_num, v->page_count,
-                        v->toc.items[v->selected_toc_entry].title),
-             (int)v->info_area.x + 2, (int)v->info_area.y + 2, 10,
-             COLOR_INFO_BAR_TEXT);
+    if (v->toc.count) {
+        v->selected_toc_entry = get_curr_toc_index();
+        DrawRectangleRec(v->info_area, COLOR_INFO_BAR);
+        DrawText(TextFormat("[ %d / %d ] [ %s ]", page_num, v->page_count,
+                            v->toc.items[v->selected_toc_entry].title),
+                 (int)v->info_area.x + 2, (int)v->info_area.y + 2, 10,
+                 COLOR_INFO_BAR_TEXT);
+    } else {
+        DrawRectangleRec(v->info_area, COLOR_INFO_BAR);
+        DrawText(TextFormat("[ %d / %d ]", page_num, v->page_count),
+                 (int)v->info_area.x + 2, (int)v->info_area.y + 2, 10,
+                 COLOR_INFO_BAR_TEXT);
+    }
 }
 
 void draw_toc() {
