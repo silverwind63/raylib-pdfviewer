@@ -246,16 +246,14 @@ int get_page_num() {
     return ret;
 }
 
-char *get_curr_toc_title() {
-    char *ret = "";
+int get_curr_toc_index() {
     int page_num = get_page_num();
     for (int i = 0; i < v->toc.count; i++) {
         if (v->toc.items[i].page > page_num) {
-            ret = v->toc.items[i - 1].title;
-            break;
+            return i - 1;
         }
     }
-    return ret;
+    return 0;
 }
 
 int get_page_texture_id(int page_num) {
@@ -320,9 +318,10 @@ void render_page() {
 
     v->info_area = (Rectangle){0, GetScreenHeight() - INFO_BAR_H,
                                GetScreenWidth(), INFO_BAR_H};
+    v->selected_toc_entry = get_curr_toc_index();
     DrawRectangleRec(v->info_area, COLOR_INFO_BAR);
     DrawText(TextFormat("[ %d / %d ] [ %s ]", page_num, v->page_count,
-                        get_curr_toc_title()),
+                        v->toc.items[v->selected_toc_entry].title),
              (int)v->info_area.x + 2, (int)v->info_area.y + 2, 10,
              COLOR_INFO_BAR_TEXT);
 }
@@ -499,7 +498,6 @@ void handle_key_input() {
         } else if (strcmp(v->pending, "G") == 0) {
             goto_page(v->page_count - 1);
         } else if (strcmp(v->pending, "t") == 0) {
-            v->selected_toc_entry = 0;
             v->toc_start = 0;
             v->toc_finish =
                 ((float)GetScreenHeight() - INPUT_BAR_H) / TOC_ENTRY_H;
@@ -530,6 +528,11 @@ void handle_key_input() {
             IsKeyDown(KEY_P)) {
             v->selected_toc_entry =
                 CLAMP(v->selected_toc_entry - 1, 0, v->toc.count - 1);
+        }
+        if ((IsKeyDown(KEY_LEFT_CONTROL) || IsKeyDown(KEY_RIGHT_CONTROL)) &&
+            IsKeyPressed(KEY_M)) {
+            goto_page(v->toc.items[v->selected_toc_entry].page);
+            v->mode = NORMAL_MODE;
         }
 
         int key = GetCharPressed();
@@ -571,6 +574,7 @@ void viewer_init(char *input) {
     }
     v->count = 0;
 
+    v->selected_toc_entry = 0;
     SetExitKey(KEY_NULL);
 }
 
