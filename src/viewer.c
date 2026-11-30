@@ -378,7 +378,7 @@ void draw_toc() {
                      (int)entry_area.width - width - 2, (int)entry_area.y + 2,
                      10,
                      (v->matched_toc_entry) == index ? COLOR_BACKGROUND
-                                                  : COLOR_INFO_BAR_TEXT);
+                                                     : COLOR_INFO_BAR_TEXT);
         }
         DrawText(v->input, 2, 2, 10, WHITE);
     } else {
@@ -431,11 +431,15 @@ void scroll_page(bool down, bool vert) {
                               (GetScreenHeight() - INFO_BAR_H));
     } else {
         if (v->page_w[page_num] <= GetScreenWidth()) {
-            v->h_scroll = CLAMP(v->h_scroll + steps, 0,
-                                GetScreenHeight() - v->page_w[page_num]);
+            v->h_scroll =
+                CLAMP(v->h_scroll + steps,
+                      (v->page_w[page_num] - (float)GetScreenWidth()) / 2,
+                      ((float)GetScreenWidth() - v->page_w[page_num]) / 2);
         } else if (v->page_w[page_num] > GetScreenWidth()) {
-            v->h_scroll = CLAMP(v->h_scroll + steps,
-                                GetScreenWidth() - v->page_w[page_num], 0);
+            v->h_scroll =
+                CLAMP(v->h_scroll + steps,
+                      (GetScreenWidth() - v->page_w[page_num]) / 2,
+                      (v->page_w[page_num] - (float)GetScreenWidth()) / 2);
         }
     }
 }
@@ -446,6 +450,7 @@ void zoom_viewer(zoom_mode zm) {
     float frac =
         (v->scroll - (v->accum_page_h[page_num] - v->page_h[page_num])) /
         v->page_h[page_num];
+    float frac_h = v->h_scroll / v->page_w[page_num];
     switch (zm) {
     case zi:
         v->zoom *= ZOOM_FACTOR;
@@ -479,6 +484,16 @@ void zoom_viewer(zoom_mode zm) {
     }
     v->scroll = (v->accum_page_h[page_num] - v->page_h[page_num]) +
                 frac * v->page_h[page_num];
+    v->h_scroll = frac_h * v->page_w[page_num];
+    if (v->page_w[page_num] <= GetScreenWidth()) {
+        v->h_scroll = CLAMP(
+            v->h_scroll, (v->page_w[page_num] - (float)GetScreenWidth()) / 2,
+            ((float)GetScreenWidth() - v->page_w[page_num]) / 2);
+    } else if (v->page_w[page_num] > GetScreenWidth()) {
+        v->h_scroll =
+            CLAMP(v->h_scroll, (GetScreenWidth() - v->page_w[page_num]) / 2,
+                  (v->page_w[page_num] - (float)GetScreenWidth()) / 2);
+    }
 }
 
 void goto_page(uint32_t page_num) {
@@ -542,7 +557,7 @@ void handle_key_input() {
             scroll_page(false, true);
         } else if (strcmp(v->pending, "l") == 0) {
             scroll_page(true, false);
-        } else if (strcmp(v->pending, "j") == 0) {
+        } else if (strcmp(v->pending, "h") == 0) {
             scroll_page(false, false);
         } else if (strcmp(v->pending, "-") == 0) {
             zoom_viewer(zo);
