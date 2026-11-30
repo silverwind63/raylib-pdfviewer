@@ -25,7 +25,7 @@ Since this is my first project, I don't really know how to build a config system
 | q           | quit the pdf viewer                             |
 
 
-Currently, valid mark contains only \[a-b0-9\], 36 characters in total.
+Currently, valid mark contains only \[a-z0-9\], 36 characters in total.
 
 ## TODO
 - [X] If no table of content, the program will crash
