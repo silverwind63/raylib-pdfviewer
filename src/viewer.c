@@ -60,9 +60,13 @@ typedef struct {
     fz_context *ctx;
     fz_document *doc;
     toc_entries toc;
+    int *matched;
     uint32_t page_count;
-    uint32_t selected_toc_entry;
-    uint32_t toc_start, toc_finish;
+    int selected_toc_entry;
+    int toc_start, toc_finish;
+    int matched_toc_entry;
+    int matched_count;
+    int matched_toc_start, matched_toc_finish;
 
     float *accum_page_h, *page_w, *page_h;
     page pg_cache[PAGE_CACHE_SIZE];
@@ -135,6 +139,7 @@ void init_document(char *input) {
         get_toc(outline, 0);
     }
     fz_drop_outline(v->ctx, outline);
+    v->matched = malloc(sizeof(int) * v->toc.count);
 }
 
 void close_document() {
@@ -144,6 +149,7 @@ void close_document() {
         free(v->toc.items[i].title);
     }
     da_free(v->toc);
+    free(v->matched);
 }
 
 void get_custom_color(float result[16], Color bg, Color fg, float contrast) {
@@ -337,34 +343,76 @@ void render_page() {
 }
 
 void draw_toc() {
-    if (v->selected_toc_entry + 3 > v->toc_finish) {
-        v->toc_start++;
-        v->toc_finish++;
-    } else if (v->selected_toc_entry < v->toc_start) {
-        v->toc_start--;
-        v->toc_finish--;
+    if (v->input_len) {
+        int index = 0;
+        for (size_t i = 0; i < v->toc.count; i++) {
+            if (fuzzy_match(v->input, v->toc.items[i].title) != INT32_MIN) {
+                v->matched[index++] = i;
+            }
+        }
+        v->matched_count = index;
+        if (v->matched_toc_entry + 3 > v->matched_toc_finish) {
+            v->matched_toc_start++;
+            v->matched_toc_finish++;
+        } else if (v->matched_toc_entry < v->matched_toc_start &&
+                   v->matched_toc_start > 0) {
+            v->matched_toc_start--;
+            v->matched_toc_finish--;
+        }
+        for (index = 0; index < v->matched_count; index++) {
+            Rectangle entry_area = {
+                0, TOC_ENTRY_H * (index - v->matched_toc_start) + INPUT_BAR_H,
+                GetScreenWidth(), TOC_ENTRY_H};
+            DrawRectangleRec(entry_area, (v->matched_toc_entry == index)
+                                             ? COLOR_FOREGROUND
+                                             : COLOR_INFO_BAR);
+            DrawText(v->toc.items[v->matched[index]].title,
+                     v->toc.items[v->matched[index]].level * 10 +
+                         (int)entry_area.x + 2,
+                     (int)entry_area.y + 2, 10,
+                     (v->matched_toc_entry) == index ? COLOR_BACKGROUND
+                                                     : COLOR_INFO_BAR_TEXT);
+            int width = MeasureText(
+                TextFormat("[ %d ]", v->toc.items[v->matched[index]].page), 10);
+            DrawText(TextFormat("[ %d ]", v->toc.items[v->matched[index]].page),
+                     (int)entry_area.width - width - 2, (int)entry_area.y + 2,
+                     10,
+                     (v->matched_toc_entry) == index ? COLOR_BACKGROUND
+                                                  : COLOR_INFO_BAR_TEXT);
+        }
+        DrawText(v->input, 2, 2, 10, WHITE);
+    } else {
+        if (v->selected_toc_entry + 3 > v->toc_finish) {
+            v->toc_start++;
+            v->toc_finish++;
+        } else if (v->selected_toc_entry < v->toc_start && v->toc_start > 0) {
+            v->toc_start--;
+            v->toc_finish--;
+        }
+        for (int i = 0; i < v->toc.count; i++) {
+            Rectangle entry_area = {
+                0, TOC_ENTRY_H * (i - v->toc_start) + INPUT_BAR_H,
+                GetScreenWidth(), TOC_ENTRY_H};
+            DrawRectangleRec(entry_area, (v->selected_toc_entry == i)
+                                             ? COLOR_FOREGROUND
+                                             : COLOR_INFO_BAR);
+            DrawText(v->toc.items[i].title,
+                     v->toc.items[i].level * 10 + (int)entry_area.x + 2,
+                     (int)entry_area.y + 2, 10,
+                     (v->selected_toc_entry) == i ? COLOR_BACKGROUND
+                                                  : COLOR_INFO_BAR_TEXT);
+            int width =
+                MeasureText(TextFormat("[ %d ]", v->toc.items[i].page), 10);
+            DrawText(TextFormat("[ %d ]", v->toc.items[i].page),
+                     (int)entry_area.width - width - 2, (int)entry_area.y + 2,
+                     10,
+                     (v->selected_toc_entry) == i ? COLOR_BACKGROUND
+                                                  : COLOR_INFO_BAR_TEXT);
+        }
+        DrawRectangleRec((Rectangle){0, 0, GetScreenWidth(), INPUT_BAR_H},
+                         COLOR_BACKGROUND);
+        DrawText(v->input, 2, 2, 10, WHITE);
     }
-    for (uint32_t i = 0; i < v->toc.count; i++) {
-        Rectangle entry_area = {0,
-                                TOC_ENTRY_H * (i - v->toc_start) + INPUT_BAR_H,
-                                GetScreenWidth(), TOC_ENTRY_H};
-        DrawRectangleRec(entry_area, (v->selected_toc_entry == i)
-                                         ? COLOR_FOREGROUND
-                                         : COLOR_INFO_BAR);
-        DrawText(v->toc.items[i].title,
-                 v->toc.items[i].level * 10 + (int)entry_area.x + 2,
-                 (int)entry_area.y + 2, 10,
-                 (v->selected_toc_entry) == i ? COLOR_BACKGROUND
-                                              : COLOR_INFO_BAR_TEXT);
-        int width = MeasureText(TextFormat("[ %d ]", v->toc.items[i].page), 10);
-        DrawText(TextFormat("[ %d ]", v->toc.items[i].page),
-                 (int)entry_area.width - width - 2, (int)entry_area.y + 2, 10,
-                 (v->selected_toc_entry) == i ? COLOR_BACKGROUND
-                                              : COLOR_INFO_BAR_TEXT);
-    }
-    DrawRectangleRec((Rectangle){0, 0, GetScreenWidth(), INPUT_BAR_H},
-                     COLOR_BACKGROUND);
-    DrawText(v->input, 2, 2, 10, WHITE);
 }
 
 void scroll_page(bool down, bool vert) {
@@ -511,8 +559,13 @@ void handle_key_input() {
             v->toc_start = 0;
             v->toc_finish =
                 ((float)GetScreenHeight() - INPUT_BAR_H) / TOC_ENTRY_H;
+            v->matched_toc_start = v->toc_start;
+            v->matched_toc_finish = v->toc_finish;
             v->mode = LISTVIEW_MODE;
             v->input_len = 0;
+            memset(v->input, 0, sizeof(char) * INPUT_LENGTH);
+            memset(v->matched, -1, sizeof(int) * v->toc.count);
+            v->matched_count = 0;
         } else if (strcmp(v->pending, "gg") == 0) {
             goto_page(0);
         } else if (v->pending_len == 2 && v->pending[0] == 'm') {
@@ -531,17 +584,31 @@ void handle_key_input() {
         }
         if ((IsKeyDown(KEY_LEFT_CONTROL) || IsKeyDown(KEY_RIGHT_CONTROL)) &&
             IsKeyDown(KEY_N)) {
-            v->selected_toc_entry =
-                CLAMP(v->selected_toc_entry + 1, 0, v->toc.count - 1);
+            if (v->input_len) {
+                v->matched_toc_entry =
+                    CLAMP(v->matched_toc_entry + 1, 0, v->matched_count - 1);
+            } else {
+                v->selected_toc_entry =
+                    CLAMP(v->selected_toc_entry + 1, 0, v->toc.count - 1);
+            }
         }
         if ((IsKeyDown(KEY_LEFT_CONTROL) || IsKeyDown(KEY_RIGHT_CONTROL)) &&
             IsKeyDown(KEY_P)) {
-            v->selected_toc_entry =
-                CLAMP(v->selected_toc_entry - 1, 0, v->toc.count - 1);
+            if (v->input_len) {
+                v->matched_toc_entry =
+                    CLAMP(v->matched_toc_entry - 1, 0, v->matched_count - 1);
+            } else {
+                v->selected_toc_entry =
+                    CLAMP(v->selected_toc_entry - 1, 0, v->toc.count - 1);
+            }
         }
         if ((IsKeyDown(KEY_LEFT_CONTROL) || IsKeyDown(KEY_RIGHT_CONTROL)) &&
             IsKeyPressed(KEY_M)) {
-            goto_page(v->toc.items[v->selected_toc_entry].page);
+            if (v->input_len) {
+                goto_page(v->toc.items[v->matched[v->matched_toc_entry]].page);
+            } else {
+                goto_page(v->toc.items[v->selected_toc_entry].page);
+            }
             v->mode = NORMAL_MODE;
         }
 
@@ -553,13 +620,14 @@ void handle_key_input() {
                 v->input[v->input_len] = '\0';
             }
 
-            key = GetCharPressed(); // Check next character in the queue
+            key = GetCharPressed();
         }
 
         if (IsKeyDown(KEY_BACKSPACE)) {
             v->input_len--;
-            if (v->input_len < 0)
+            if (v->input_len < 0) {
                 v->input_len = 0;
+            }
             v->input[v->input_len] = '\0';
         }
     }

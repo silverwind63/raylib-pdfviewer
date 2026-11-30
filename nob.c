@@ -55,7 +55,7 @@ int main(int argc, char **argv) {
   nob_cmd_append(&cmd, "cc", "-g", "-O0", "-fsanitize=address,undefined",
                  "-Wall", "-Wextra", "-lraylib", "-lmupdf", "-Iinclude", "-lm",
                  "-o", BUILD_FOLDER "pdfviewer", SRC_FOLDER "viewer.c",
-                 SRC_FOLDER "main.c");
+                 SRC_FOLDER "fuzzy_match.c", SRC_FOLDER "main.c");
 #else
   // On MSVC
   nob_cmd_append(&cmd, "cl", "-I.", "/Fe:" BUILD_FOLDER "hello",
