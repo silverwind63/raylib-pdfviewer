@@ -28,8 +28,8 @@ Since this is my first project, I don't really know how to build a config system
 Currently, valid mark contains only \[a-b0-9\], 36 characters in total.
 
 ## TODO
-[x] If no table of content, the program will crash
-[x] Implement the matching with fuzzy_match in toc
+[X] If no table of content, the program will crash
+[X] Implement the matching with fuzzy_match in toc
 [ ] Use better configuration
 [ ] Enable mouse to scroll
 [ ] Enable search pattern in document
