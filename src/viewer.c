@@ -259,7 +259,7 @@ uint32_t get_curr_toc_index() {
     uint32_t page_num = get_page_num();
     for (uint32_t i = 0; i < v->toc.count; i++) {
         if (v->toc.items[i].page > page_num) {
-            return i - 1;
+            return MAX((int)(i - 1), 0);
         }
     }
     return 0;
@@ -351,7 +351,7 @@ void draw_toc() {
             }
         }
         v->matched_count = index;
-        if (v->matched_toc_entry + 3 > v->matched_toc_finish) {
+        if (v->matched_toc_entry > v->matched_toc_finish) {
             v->matched_toc_start++;
             v->matched_toc_finish++;
         } else if (v->matched_toc_entry < v->matched_toc_start &&
