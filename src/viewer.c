@@ -345,17 +345,19 @@ void render_page() {
 void draw_toc() {
     if (v->input_len) {
         int index = 0;
+        memset(v->matched, -1, sizeof(int) * v->toc.count);
         for (size_t i = 0; i < v->toc.count; i++) {
             if (fuzzy_match(v->input, v->toc.items[i].title) != INT32_MIN) {
                 v->matched[index++] = i;
             }
         }
         v->matched_count = index;
-        if (v->matched_toc_entry > v->matched_toc_finish) {
+        while (v->matched_toc_entry > v->matched_toc_finish) {
             v->matched_toc_start++;
             v->matched_toc_finish++;
-        } else if (v->matched_toc_entry < v->matched_toc_start &&
-                   v->matched_toc_start > 0) {
+        }
+        while (v->matched_toc_entry < v->matched_toc_start &&
+               v->matched_toc_start > 0) {
             v->matched_toc_start--;
             v->matched_toc_finish--;
         }
@@ -380,6 +382,8 @@ void draw_toc() {
                      (v->matched_toc_entry) == index ? COLOR_BACKGROUND
                                                      : COLOR_INFO_BAR_TEXT);
         }
+        DrawRectangleRec((Rectangle){0, 0, GetScreenWidth(), INPUT_BAR_H},
+                         COLOR_BACKGROUND);
         DrawText(v->input, 2, 2, 10, WHITE);
     } else {
         if (v->selected_toc_entry + 3 > v->toc_finish) {
