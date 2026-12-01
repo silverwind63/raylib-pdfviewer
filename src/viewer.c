@@ -574,6 +574,8 @@ void handle_key_input() {
             v->toc_start = 0;
             v->toc_finish =
                 ((float)GetScreenHeight() - INPUT_BAR_H) / TOC_ENTRY_H;
+            v->toc_start = v->selected_toc_entry;
+            v->toc_finish += v->toc_start;
             v->matched_toc_start = v->toc_start;
             v->matched_toc_finish = v->toc_finish;
             v->mode = LISTVIEW_MODE;
@@ -620,6 +622,7 @@ void handle_key_input() {
         if ((IsKeyDown(KEY_LEFT_CONTROL) || IsKeyDown(KEY_RIGHT_CONTROL)) &&
             IsKeyPressed(KEY_M)) {
             if (v->input_len) {
+                v->selected_toc_entry = v->matched[v->matched_toc_entry];
                 goto_page(v->toc.items[v->matched[v->matched_toc_entry]].page);
             } else {
                 goto_page(v->toc.items[v->selected_toc_entry].page);
