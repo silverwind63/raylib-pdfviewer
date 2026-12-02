@@ -1,6 +1,4 @@
-# raylib-pdfviewer
-
-## Why?
+# Why?
 This is a toy program and highly inspired by [sioyek](https://github.com/ahrm/sioyek), now its features is a only a subset of what features sioyek has. I build this simply because building something with raylib is quite fun and sioyek is a pain in the ass to build on my system(fedora).
 
 This project only depends on raylib and mupdf currently.
@@ -27,9 +25,11 @@ Since this is my first project, I don't really know how to build a config system
 
 Currently, valid mark contains only \[a-z0-9\], 36 characters in total.
 
-## TODO
+# TODO
 - [X] If no table of content, the program will crash
 - [X] Implement the matching with fuzzy_match in toc
 - [ ] Use better configuration
+- [ ] Add current zoom factor to mark structure
+- [ ] Implement a zoom_viewer that can zoom with a zoom factor as input
 - [ ] Enable mouse to scroll
 - [ ] Enable search pattern in document
