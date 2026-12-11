@@ -33,45 +33,36 @@ int main(int argc, char **argv) {
   // auto rebuilds it then runs it again.
   NOB_GO_REBUILD_URSELF(argc, argv);
 
-  // It's better to keep all the building artifacts in a separate build folder.
-  // Let's create it if it does not exist yet.
-  //
-  // Majority of the nob command return bool which indicates whether operation
-  // has failed or not (true - success, false - failure). If the operation
-  // returned false you don't need to log anything, the convention is usually
-  // that the function logs what happened to itself. Just do `if
-  // (!nob_function()) return;`
   if (!nob_mkdir_if_not_exists(BUILD_FOLDER))
     return 1;
 
-  // The working horse of nob is the Nob_Cmd structure. It's a Dynamic Array of
-  // strings which represent command line that you want to execute.
+  char *input_paths[2] = {0};
+  input_paths[0] = SRC_FOLDER "main.c";
+  input_paths[1] = SRC_FOLDER "viewer.c";
+
+  char *binary_path = BUILD_FOLDER "pdfviewer";
+
+  Nob_File_Paths source_paths = {0};
+  nob_da_append_many(&source_paths, input_paths, 2);
+
   Nob_Cmd cmd = {0};
   Nob_Cmd run_cmd = {0};
 
-  // Let's append the command line arguments
-#if !defined(_MSC_VER)
-  // On POSIX
   nob_cmd_append(&cmd, "cc", "-g", "-O0", "-fsanitize=address,undefined",
                  "-Wall", "-Wextra", "-lraylib", "-lmupdf", "-Iinclude", "-lm",
-                 "-o", BUILD_FOLDER "pdfviewer", SRC_FOLDER "viewer.c",
-                 SRC_FOLDER "fuzzy_match.c", SRC_FOLDER "main.c");
-#else
-  // On MSVC
-  nob_cmd_append(&cmd, "cl", "-I.", "/Fe:" BUILD_FOLDER "hello",
-                 SRC_FOLDER "hello.c");
-#endif // _MSC_VER
+                 "-o", binary_path, source_paths.items[0],
+                 SRC_FOLDER "fuzzy_match.c", source_paths.items[1]);
 
-  // Let's execute the command.
-  if (!nob_cmd_run(&cmd))
-    return 1;
-  // nob_cmd_run() automatically resets the cmd array, so you can
-  // nob_cmd_append() more strings into it.
+  int rebuild_is_needed =
+      nob_needs_rebuild(binary_path, source_paths.items, source_paths.count);
+  if (rebuild_is_needed < 0)
+    exit(1);
+  if (rebuild_is_needed) {
+    if (!nob_cmd_run(&cmd))
+      return 1;
+  }
+  NOB_FREE(source_paths.items);
 
-  // nob.h ships with a bunch of nob_cc_* macros that try abstract away the
-  // specific compiler. They are verify basic and not particularly flexible, but
-  // you can redefine them if you need to or not use them at all and create your
-  // own abstraction on top of Nob_Cmd.
   nob_cmd_append(&run_cmd, "./build/pdfviewer", argv[1]);
   if (!nob_cmd_run(&run_cmd))
     return 1;
